@@ -166,6 +166,14 @@
     filter:drop-shadow(0 6px 10px rgba(0,0,0,0.4));
     transition:transform .15s ease;
   }
+  /* saat gambar latar berhasil dimuat: emoji disembunyikan, rasio 16:9 */
+  .scene.has-img{
+    aspect-ratio:16/9;
+    background-size:cover;
+    background-position:center;
+    background-repeat:no-repeat;
+  }
+  .scene.has-img .emoji-main{display:none;}
 
   /* QTE target */
   .qte-target{
@@ -445,6 +453,26 @@ const els = {
   narrLabel: document.getElementById('narrLabel')
 };
 
+/* ============ gambar latar (opsional, fallback ke emoji) ============ */
+const IMG_DIR = 'kancil-timun/';
+const STEP_IMG = ['tahap1.webp','tahap2.webp','tahap3.webp','tahap4.webp'];
+const END_IMG = { good:'akhir-kabur.webp', bad:'akhir-ketahuan.webp' };
+
+function makeScene(emoji, file){
+  const scene = document.createElement('div');
+  scene.className = 'scene';
+  scene.innerHTML = `<div class="emoji-main">${emoji}</div>`;
+  if(file){
+    const img = new Image();
+    img.onload = () => {
+      scene.classList.add('has-img');
+      scene.style.backgroundImage = `url("${IMG_DIR}${file}")`;
+    };
+    img.src = IMG_DIR + file;
+  }
+  return scene;
+}
+
 /* ============ fireflies ============ */
 function spawnFireflies(){
   for(let i=0;i<14;i++){
@@ -535,9 +563,7 @@ els.langBtn.addEventListener('click', () => {
 let qteInterval = null;
 let qteTimeout = null;
 function runQTE(t){
-  const scene = document.createElement('div');
-  scene.className = 'scene';
-  scene.innerHTML = '<div class="emoji-main">🌳🌙</div>';
+  const scene = makeScene('🌳🌙', STEP_IMG[1]);
   els.sceneWrap.innerHTML = '';
   els.sceneWrap.appendChild(scene);
 
@@ -620,9 +646,7 @@ function showEnding(kind){
   const e = t.endings[kind];
   els.progressLabel.textContent = kind === 'good' ? '✓' : '↺';
 
-  const scene = document.createElement('div');
-  scene.className = 'scene';
-  scene.innerHTML = `<div class="emoji-main">${e.emoji}</div>`;
+  const scene = makeScene(e.emoji, END_IMG[kind]);
   els.sceneWrap.innerHTML = '';
   els.sceneWrap.appendChild(scene);
 
@@ -669,9 +693,7 @@ function render(){
   refreshLampUI();
   els.narrLabel.textContent = t.narrating;
 
-  const scene = document.createElement('div');
-  scene.className = 'scene';
-  scene.innerHTML = `<div class="emoji-main">${step.emoji}</div>`;
+  const scene = makeScene(step.emoji, STEP_IMG[stepIndex]);
   els.sceneWrap.innerHTML = '';
   els.sceneWrap.appendChild(scene);
   els.interactionArea.innerHTML = '';
