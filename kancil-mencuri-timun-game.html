@@ -174,6 +174,7 @@
     background-repeat:no-repeat;
   }
   .scene.has-img .emoji-main{display:none;}
+  .scene.loading .emoji-main{visibility:hidden;}
 
   /* QTE target */
   .qte-target{
@@ -458,20 +459,42 @@ const IMG_DIR = 'kancil-timun/';
 const STEP_IMG = ['tahap1.webp','tahap2.webp','tahap3.webp','tahap4.webp'];
 const END_IMG = { good:'akhir-kabur.webp', bad:'akhir-ketahuan.webp' };
 
+const IMG_STATE = {};   // file -> 'ok' | 'fail'
+const IMG_WAIT = {};    // file -> Promise
+function preloadImg(file){
+  if(IMG_WAIT[file]) return IMG_WAIT[file];
+  IMG_WAIT[file] = new Promise(res => {
+    const img = new Image();
+    img.onload = () => { IMG_STATE[file] = 'ok'; res(true); };
+    img.onerror = () => { IMG_STATE[file] = 'fail'; res(false); };
+    img.src = IMG_DIR + file;
+  });
+  return IMG_WAIT[file];
+}
+function applyImg(scene, file){
+  scene.classList.remove('loading');
+  scene.classList.add('has-img');
+  scene.style.backgroundImage = `url("${IMG_DIR}${file}")`;
+}
 function makeScene(emoji, file){
   const scene = document.createElement('div');
   scene.className = 'scene';
   scene.innerHTML = `<div class="emoji-main">${emoji}</div>`;
   if(file){
-    const img = new Image();
-    img.onload = () => {
-      scene.classList.add('has-img');
-      scene.style.backgroundImage = `url("${IMG_DIR}${file}")`;
-    };
-    img.src = IMG_DIR + file;
+    if(IMG_STATE[file] === 'ok'){
+      applyImg(scene, file);            // sudah di-cache: langsung tampil
+    } else if(IMG_STATE[file] !== 'fail'){
+      scene.classList.add('loading');   // sembunyikan emoji selama gambar dimuat
+      preloadImg(file).then(ok => {
+        if(ok) applyImg(scene, file);
+        else scene.classList.remove('loading'); // gagal: tampilkan emoji
+      });
+    }
   }
   return scene;
 }
+// muat semua gambar di awal (tahap1 duluan)
+[...STEP_IMG, END_IMG.good, END_IMG.bad].forEach(preloadImg);
 
 /* ============ fireflies ============ */
 function spawnFireflies(){
